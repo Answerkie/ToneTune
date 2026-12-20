@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { simulateCaptureFromGear } from '../src/audio/toneAnalyzer';
+import { playLockChime, resetChimeCooldownForTest } from '../src/audio/chime';
 import App from '../src/App';
 import {
   HeaderGuitarBadge,
@@ -82,11 +83,14 @@ test('All four ToneTune pages render cleanly across all 34 studio songs', () => 
   }
 });
 
-test('App launches with Option A splash and HeaderGuitarBadge switches orange-to-green by audio state', () => {
+test('App launches with Option A splash, no preview bar, and HeaderGuitarBadge reacts to state', () => {
   const appHtml = renderToStaticMarkup(<App />);
   assert.ok(appHtml.includes('splash-overlay'));
   assert.ok(appHtml.includes('splash-needle-arm'));
   assert.ok(appHtml.includes('splash-wave-ring'));
+  assert.ok(!appHtml.includes('Intro Preview'));
+  assert.ok(!appHtml.includes('Preview Option A'));
+  assert.ok(!appHtml.includes('Preview Option B'));
 
   const splashHtml = renderToStaticMarkup(<SplashIntroOverlay onComplete={() => {}} />);
   assert.ok(splashHtml.includes('ToneTune'));
@@ -108,4 +112,8 @@ test('App launches with Option A splash and HeaderGuitarBadge switches orange-to
   );
   assert.ok(matchedHtml.includes('brand-mark-matched'));
   assert.ok(matchedHtml.includes('header-needle-locked'));
+
+  // Verify chime cooldown helper executes cleanly under Node and mocked AudioContext
+  resetChimeCooldownForTest();
+  assert.equal(playLockChime('string', false), false);
 });

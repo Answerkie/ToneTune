@@ -10,7 +10,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { playLockChime } from '../audio/chime';
+import { playLockChime, unlockAudioContext } from '../audio/chime';
 import {
   analyzeAudioFile,
   extractToneProfileFromFrames,
@@ -229,6 +229,7 @@ export function MatchPage({
 
   const startLiveToneAlign = async () => {
     cleanupAudio();
+    unlockAudioContext();
     setErrorMsg(null);
     if (!navigator.mediaDevices?.getUserMedia) {
       setErrorMsg('Microphone capture is unavailable in this browser.');
@@ -312,7 +313,10 @@ export function MatchPage({
         if (isAlignedNow && !wasMatchedRef.current) {
           wasMatchedRef.current = true;
           setLiveAlignedMatched(true);
-          playLockChime('match', mutedRef.current);
+          playLockChime('match', mutedRef.current, 1800);
+        } else if (!isAlignedNow && wasMatchedRef.current) {
+          wasMatchedRef.current = false;
+          setLiveAlignedMatched(false);
         }
 
         onAudioStateChange({
@@ -328,8 +332,32 @@ export function MatchPage({
     }
   };
 
+  const emitSnapshotResult = (profile: CapturedToneProfile) => {
+    onCaptureComplete(profile);
+    const resultPlan = generateCoachingPlan(songRef.current, gearRef.current, profile);
+    const threshold = Math.min(82, Math.max(70, resultPlan.achievableMatchPct - 6));
+    const locked = (resultPlan.currentMatchPct ?? 0) >= threshold;
+    if (locked) {
+      playLockChime('match', mutedRef.current, 1800);
+      onAudioStateChange({
+        listening: false,
+        matched: true,
+        mode: 'match',
+        liveMatchPct: resultPlan.currentMatchPct,
+      });
+    } else {
+      onAudioStateChange({
+        listening: false,
+        matched: false,
+        mode: 'match',
+        liveMatchPct: resultPlan.currentMatchPct,
+      });
+    }
+  };
+
   const startFiveSecondCapture = async () => {
     cleanupAudio();
+    unlockAudioContext();
     setErrorMsg(null);
     if (!navigator.mediaDevices?.getUserMedia) {
       setErrorMsg('Microphone capture is unavailable in this browser.');
@@ -384,24 +412,7 @@ export function MatchPage({
           cleanupAudio(false);
           try {
             const profile = extractToneProfileFromFrames(frames, 'mic', 5.0);
-            onCaptureComplete(profile);
-            const resultPlan = generateCoachingPlan(songRef.current, gearRef.current, profile);
-            const threshold = Math.min(82, Math.max(70, resultPlan.achievableMatchPct - 6));
-            const locked = (resultPlan.currentMatchPct ?? 0) >= threshold;
-            if (locked) {
-              playLockChime('match', mutedRef.current);
-              onAudioStateChange({
-                listening: false,
-                matched: true,
-                mode: 'match',
-                liveMatchPct: resultPlan.currentMatchPct,
-              });
-              window.setTimeout(() => {
-                onAudioStateChange({ listening: false, matched: false, mode: null });
-              }, 2600);
-            } else {
-              onAudioStateChange({ listening: false, matched: false, mode: null });
-            }
+            emitSnapshotResult(profile);
           } catch (extractErr) {
             setErrorMsg(extractErr instanceof Error ? extractErr.message : 'Capture failed.');
             onAudioStateChange({ listening: false, matched: false, mode: null });
@@ -416,13 +427,20 @@ export function MatchPage({
 
   const handleFileUpload = async (file: File | undefined) => {
     if (!file) return;
+    unlockAudioContext();
     setErrorMsg(null);
     try {
       const profile = await analyzeAudioFile(file);
-      onCaptureComplete(profile);
+      emitSnapshotResult(profile);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not decode audio file.');
     }
+  };
+
+  const handleSimulate = () => {
+    unlockAudioContext();
+    setErrorMsg(null);
+    emitSnapshotResult(simulateCaptureFromGear(userGear));
   };
 
   const isMatchedNow =
@@ -489,7 +507,7 @@ export function MatchPage({
             type="button"
             className="btn"
             disabled={capturing || liveAligning}
-            onClick={() => onCaptureComplete(simulateCaptureFromGear(userGear))}
+            onClick={handleSimulate}
           >
             <Sparkles size={15} /> Simulate
           </button>

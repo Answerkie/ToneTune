@@ -1,32 +1,39 @@
-# React + TypeScript + Vite
+# ToneTune
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**Song-specific guitar tuner, live tone analyzer, and physical rig coach.**
 
-Currently, two official plugins are available:
+ToneTune listens to your real guitar and amp in the room (or via audio interface), locks onto the exact tuning and pitch reference of any song (`E Standard`, `Eb Standard`, `Drop D`, `Drop C`, `Open G`, `A=432 Hz`), measures your guitar's 6-band frequency curve and harmonic saturation, and tells you **which knobs to turn and which pedals you actually need** based on the gear you already own.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Songs & Global Search:** Curated studio profiles (classic rock, 90s grunge/alt, modern hits, heavy metal), live chart feeds, worldwide search via the iTunes Search API & MusicBrainz CC0, plus **Sample Any Song** (5-second room mic or audio clip profiling).
+- **Guitar Headstock Tuner:** Real-time YIN pitch detection, ±50¢ meter, interactive 3+3 guitar headstock pegs, ear-reference playback (`Hear`), and 1-tap alternate tuning overrides.
+- **Live Tone Align & 5s Analyzer:** Real-time spectral curve (`65 Hz – 8 kHz`), 6-band EQ balance, dynamic crest factor, odd/even harmonic ratio, and sustain/tail cues.
+- **Physical Rig Coach & Physics Reality Check:** Recommends amp dial targets (`Gain`, `Bass`, `Mid`, `Treble`, `Presence`, `Reverb`), pickup/tone-knob tweaks, and pedals you already own before suggesting purchases—paired with honest speaker, pickup, bedroom volume (Fletcher-Munson), and mic-placement checks.
+- **Installable PWA:** Hosted over HTTPS on Vercel so mobile Safari/Chrome microphone access works anywhere and can be added to your phone's Home Screen.
 
-## Expanding the Oxlint configuration
+---
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Local Development
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Run checks:
+
+```bash
+npm run lint
+npm run build
+npm run test:dsp
+```
+
+---
+
+## Contributing Song Tone Profiles (Community)
+
+Want to add a song tuning, amp/pedal recipe, or tone request?
+See [CONTRIBUTING.md](CONTRIBUTING.md) or open a **Song / Tone Request** issue using the GitHub template.

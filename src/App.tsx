@@ -1,6 +1,7 @@
 import { Volume2, VolumeX } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchLiveChartSongs } from './api/songCatalogApi';
+import { unlockAudioContext } from './audio/chime';
 import {
   HeaderGuitarBadge,
   SplashIntroOverlay,
@@ -85,7 +86,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const unlockOnce = () => unlockAudioContext();
+    window.addEventListener('pointerdown', unlockOnce, { once: true, passive: true });
+    window.addEventListener('keydown', unlockOnce, { once: true, passive: true });
     return () => {
+      window.removeEventListener('pointerdown', unlockOnce);
+      window.removeEventListener('keydown', unlockOnce);
       if (headerEntranceTimerRef.current !== null) {
         window.clearTimeout(headerEntranceTimerRef.current);
       }
@@ -208,17 +214,30 @@ export function App() {
 
     if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.6) {
       if (dx < 0 && activeIndex < PAGES.length - 1) {
-        setActivePage(PAGES[activeIndex + 1].id);
+        handleChangePage(PAGES[activeIndex + 1].id);
       } else if (dx > 0 && activeIndex > 0) {
-        setActivePage(PAGES[activeIndex - 1].id);
+        handleChangePage(PAGES[activeIndex - 1].id);
       }
     }
+  };
+
+  const handleSelectSong = (song: SongProfile) => {
+    setSelectedSongBase(song);
+    setCapturedTone(null);
+    setAudioState({ listening: false, matched: false, mode: null });
+  };
+
+  const handleChangePage = (nextPage: ActivePage) => {
+    if (nextPage !== activePage) {
+      setAudioState({ listening: false, matched: false, mode: null });
+    }
+    setActivePage(nextPage);
   };
 
   const handleDeleteCustomSong = (id: string) => {
     setCustomSongs((prev) => prev.filter((s) => s.id !== id));
     if (selectedSongBase.id === id) {
-      setSelectedSongBase(SONG_PROFILES[0]);
+      handleSelectSong(SONG_PROFILES[0]);
     }
   };
 
@@ -286,7 +305,7 @@ export function App() {
                 type="button"
                 className={`segmented-btn ${activePage === page.id ? 'active' : ''}`}
                 aria-current={activePage === page.id ? 'page' : undefined}
-                onClick={() => setActivePage(page.id)}
+                onClick={() => handleChangePage(page.id)}
               >
                 {page.label}
               </button>
@@ -306,11 +325,11 @@ export function App() {
             chartSongs={chartSongs}
             loadingCharts={loadingCharts}
             onRefreshCharts={() => loadLiveCharts(true)}
-            onSelectSong={(song) => setSelectedSongBase(song)}
+            onSelectSong={handleSelectSong}
             onAddCustomSong={(song) => setCustomSongs((prev) => [song, ...prev])}
             onDeleteCustomSong={handleDeleteCustomSong}
-            onTuneNow={() => setActivePage('tune')}
-            onMatchNow={() => setActivePage('match')}
+            onTuneNow={() => handleChangePage('tune')}
+            onMatchNow={() => handleChangePage('match')}
           />
         )}
 
@@ -319,11 +338,12 @@ export function App() {
             key={`${selectedSong.id}-${selectedSong.tuning.id}`}
             song={selectedSong}
             muted={muted}
-            onChangeTuning={(tuningId) =>
-              setTuningOverrides((prev) => ({ ...prev, [selectedSong.id]: tuningId }))
-            }
+            onChangeTuning={(tuningId) => {
+              setAudioState({ listening: false, matched: false, mode: null });
+              setTuningOverrides((prev) => ({ ...prev, [selectedSong.id]: tuningId }));
+            }}
             onAudioStateChange={setAudioState}
-            onGoToMatch={() => setActivePage('match')}
+            onGoToMatch={() => handleChangePage('match')}
           />
         )}
 
@@ -336,15 +356,18 @@ export function App() {
             muted={muted}
             onCaptureComplete={(profile) => setCapturedTone(profile)}
             onAudioStateChange={setAudioState}
-            onGoToRig={() => setActivePage('rig')}
+            onGoToRig={() => handleChangePage('rig')}
           />
         )}
 
         {activePage === 'rig' && (
           <RigPage
             userGear={userGear}
-            onUpdateGear={setUserGear}
-            onDone={() => setActivePage('match')}
+            onUpdateGear={(next) => {
+              setUserGear(next);
+              setAudioState({ listening: false, matched: false, mode: null });
+            }}
+            onDone={() => handleChangePage('match')}
           />
         )}
       </main>

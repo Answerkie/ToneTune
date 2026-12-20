@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, CheckCircle2, Mic, MicOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { playLockChime } from '../audio/chime';
+import { playLockChime, unlockAudioContext } from '../audio/chime';
 import {
   centsBetween,
   detectPitchYIN,
@@ -57,6 +57,8 @@ export function SongTuner({
   const mutedRef = useRef(muted);
   const flashTimerRef = useRef<number | null>(null);
   const lastHeaderEmitRef = useRef<number>(0);
+  const wasInTuneRef = useRef(false);
+  const lastPitchTimeRef = useRef(0);
 
   useEffect(() => {
     lockedStringRef.current = lockedStringNum;
@@ -100,6 +102,7 @@ export function SongTuner({
 
   const startTuner = async () => {
     setErrorMsg(null);
+    unlockAudioContext();
     if (!navigator.mediaDevices?.getUserMedia) {
       setErrorMsg('Microphone input is unavailable in this browser.');
       return;
@@ -151,51 +154,54 @@ export function SongTuner({
 
           smoothCentsRef.current = smoothCentsRef.current * 0.65 + rawCents * 0.35;
           const clampedCents = Math.max(-50, Math.min(50, smoothCentsRef.current));
-          const inTuneNow = Math.abs(rawCents) <= 4.5;
+          lastPitchTimeRef.current = nowMs;
 
-          if (inTuneNow) {
+          // Hysteresis prevents flickering right on the ±4¢ border
+          const inTuneStrict = Math.abs(rawCents) <= 4.0;
+          const outOfTuneClear = Math.abs(rawCents) > 6.5;
+
+          if (inTuneStrict) {
             holdCountRef.current += 1;
-            if (holdCountRef.current >= 10 && !tunedStringsRef.current[target.stringNum]) {
-              const nextTuned = { ...tunedStringsRef.current, [target.stringNum]: true };
-              tunedStringsRef.current = nextTuned;
-              setTunedStrings(nextTuned);
+            if (holdCountRef.current >= 6 && !wasInTuneRef.current) {
+              wasInTuneRef.current = true;
+              const nextTuned = tunedStringsRef.current[target.stringNum]
+                ? tunedStringsRef.current
+                : { ...tunedStringsRef.current, [target.stringNum]: true };
+              if (nextTuned !== tunedStringsRef.current) {
+                tunedStringsRef.current = nextTuned;
+                setTunedStrings(nextTuned);
+              }
 
               const allSixDone = Object.values(nextTuned).filter(Boolean).length >= 6;
-              playLockChime(allSixDone ? 'match' : 'string', mutedRef.current);
+              playLockChime(allSixDone ? 'match' : 'string', mutedRef.current, 1800);
 
-              if (flashTimerRef.current !== null) {
-                window.clearTimeout(flashTimerRef.current);
-                flashTimerRef.current = null;
-              }
               onAudioStateChange({
                 listening: true,
                 matched: true,
                 mode: 'tune',
                 liveCents: 0,
               });
-
-              if (!allSixDone) {
-                flashTimerRef.current = window.setTimeout(() => {
-                  onAudioStateChange({
-                    listening: true,
-                    matched: false,
-                    mode: 'tune',
-                  });
-                }, 1100);
-              }
             }
-          } else {
+          } else if (outOfTuneClear) {
             holdCountRef.current = 0;
+            if (wasInTuneRef.current) {
+              wasInTuneRef.current = false;
+              onAudioStateChange({
+                listening: true,
+                matched: false,
+                mode: 'tune',
+                liveCents: Number(clampedCents.toFixed(1)),
+              });
+            }
           }
 
           if (nowMs - lastHeaderEmitRef.current > 85) {
             lastHeaderEmitRef.current = nowMs;
-            const allDone = Object.values(tunedStringsRef.current).filter(Boolean).length >= 6;
             onAudioStateChange({
               listening: true,
-              matched: allDone || (inTuneNow && holdCountRef.current >= 10),
+              matched: wasInTuneRef.current,
               mode: 'tune',
-              liveCents: Number(clampedCents.toFixed(1)),
+              liveCents: wasInTuneRef.current ? 0 : Number(clampedCents.toFixed(1)),
             });
           }
 
@@ -207,12 +213,15 @@ export function SongTuner({
             rms: result.rms,
           });
         } else {
+          if (wasInTuneRef.current && nowMs - lastPitchTimeRef.current > 450) {
+            wasInTuneRef.current = false;
+            holdCountRef.current = 0;
+          }
           if (nowMs - lastHeaderEmitRef.current > 180) {
             lastHeaderEmitRef.current = nowMs;
-            const allDone = Object.values(tunedStringsRef.current).filter(Boolean).length >= 6;
             onAudioStateChange({
               listening: true,
-              matched: allDone,
+              matched: wasInTuneRef.current,
               mode: 'tune',
             });
           }

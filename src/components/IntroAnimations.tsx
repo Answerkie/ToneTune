@@ -7,13 +7,18 @@ interface SplashIntroOverlayProps {
 }
 
 /**
- * Option A: ~3-second full-screen dark splash overlay played automatically on launch.
- * Guitar emblem scales in, glowing amber tuner needle sweeps the pitch arc and locks
- * onto the center tick (turning green/gold), and soundwave rings pulse outward.
+ * Option A: ~2.9s full-screen dark splash overlay played automatically once on launch.
+ * Respects prefers-reduced-motion (shorter calm opacity fade without sweeping/scaling)
+ * and never blocks clicks once completed.
  */
 export function SplashIntroOverlay({ onComplete }: SplashIntroOverlayProps) {
   useEffect(() => {
-    const timer = window.setTimeout(onComplete, 3050);
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const durationMs = prefersReduced ? 850 : 2950;
+
+    const timer = window.setTimeout(onComplete, durationMs);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onComplete();
     };
@@ -104,10 +109,10 @@ interface HeaderGuitarBadgeProps {
 }
 
 /**
- * Option B live header emblem:
- * - Plays startup sweep & pulse when entering the app
- * - Pulses continuously in orange with a live sweeping needle whenever listening
- * - Transitions from orange to green and locks upright when tuned / tone-matched
+ * Repurposed Option B live header emblem:
+ * - Default resting state is warm amber/orange (#f59e0b)
+ * - Sweeps needle & pulses orange while listening in Tune or Match
+ * - Smoothly transitions to crisp green (#22c55e) and locks needle at 0° when in tune / tone matched
  */
 export function HeaderGuitarBadge({ animateEntrance, audioState }: HeaderGuitarBadgeProps) {
   const isListening = audioState.listening;
@@ -141,7 +146,7 @@ export function HeaderGuitarBadge({ animateEntrance, audioState }: HeaderGuitarB
           <path
             d="M 9 16 A 19 19 0 0 1 39 16"
             fill="none"
-            stroke={isMatched ? 'rgba(48, 209, 88, 0.65)' : 'rgba(255, 159, 10, 0.5)'}
+            stroke={isMatched ? 'rgba(34, 197, 94, 0.7)' : 'rgba(245, 158, 11, 0.55)'}
             strokeWidth="1.6"
             strokeLinecap="round"
           />
@@ -150,7 +155,7 @@ export function HeaderGuitarBadge({ animateEntrance, audioState }: HeaderGuitarB
             y1="3.5"
             x2="24"
             y2="7.5"
-            stroke="#30d158"
+            stroke="#22c55e"
             strokeWidth="2"
             strokeLinecap="round"
             className={isMatched ? 'header-lock-tick locked' : 'header-lock-tick'}
@@ -176,11 +181,11 @@ export function HeaderGuitarBadge({ animateEntrance, audioState }: HeaderGuitarB
               y1="14"
               x2="24"
               y2="4.5"
-              stroke={isMatched ? '#30d158' : '#ff9f0a'}
+              stroke={isMatched ? '#22c55e' : '#f59e0b'}
               strokeWidth="2.2"
               strokeLinecap="round"
             />
-            <circle cx="24" cy="4.5" r="1.8" fill={isMatched ? '#30d158' : '#fbbf24'} />
+            <circle cx="24" cy="4.5" r="1.8" fill={isMatched ? '#22c55e' : '#fbbf24'} />
           </g>
         </svg>
       )}
