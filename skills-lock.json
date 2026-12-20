@@ -1,0 +1,21 @@
+{
+  "skills": {
+    "apple-design": {
+      "commit": "f3379aca87f2c25ce934a121aefc7c1d2e8b0cdb",
+      "computedHash": "b07cb0678be61fb2943327d539d0d2549220579677f261ddce149ac5394aceee",
+      "installMode": "copy",
+      "skillPath": "SKILL.md",
+      "source": "dickwu/apple-design-skill",
+      "sourceType": "github"
+    },
+    "swiftui-pro": {
+      "commit": "f2920b63995263f57b3e198674e89a602efba6d2",
+      "computedHash": "5ae476da16f2b0af60385b856cdcb121a4f4675ddc06c27e81259f12e987aeb1",
+      "installMode": "copy",
+      "skillPath": "swiftui-pro/SKILL.md",
+      "source": "twostraws/SwiftUI-Agent-Skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
