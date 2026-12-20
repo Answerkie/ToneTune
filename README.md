@@ -1,18 +1,20 @@
 # ToneTune
 
-**Song-specific guitar tuner, live tone analyzer, and physical rig coach.**
+**Match your real guitar and amp to the tone and tuning of any song — without guessing or buying unnecessary gear.**
 
-ToneTune listens to your real guitar and amp in the room (or via audio interface), locks onto the exact tuning and pitch reference of any song (`E Standard`, `Eb Standard`, `Drop D`, `Drop C`, `Open G`, `A=432 Hz`), measures your guitar's 6-band frequency curve and harmonic saturation, and tells you **which knobs to turn and which pedals you actually need** based on the gear you already own.
+Live Web App / PWA: **https://tonetune-psi.vercel.app**
 
 ---
 
-## Features
+## What ToneTune Is Used For
 
-- **Songs & Global Search:** Curated studio profiles (classic rock, 90s grunge/alt, modern hits, heavy metal), live chart feeds, worldwide search via the iTunes Search API & MusicBrainz CC0, plus **Sample Any Song** (5-second room mic or audio clip profiling).
-- **Guitar Headstock Tuner:** Real-time YIN pitch detection, ±50¢ meter, interactive 3+3 guitar headstock pegs, ear-reference playback (`Hear`), and 1-tap alternate tuning overrides.
-- **Live Tone Align & 5s Analyzer:** Real-time spectral curve (`65 Hz – 8 kHz`), 6-band EQ balance, dynamic crest factor, odd/even harmonic ratio, and sustain/tail cues.
-- **Physical Rig Coach & Physics Reality Check:** Recommends amp dial targets (`Gain`, `Bass`, `Mid`, `Treble`, `Presence`, `Reverb`), pickup/tone-knob tweaks, and pedals you already own before suggesting purchases—paired with honest speaker, pickup, bedroom volume (Fletcher-Munson), and mic-placement checks.
-- **Installable PWA:** Hosted over HTTPS on Vercel so mobile Safari/Chrome microphone access works anywhere and can be added to your phone's Home Screen.
+- **Tune Your Guitar to Any Song's Exact Pitch:** Real-time microphone tuner with an interactive 3+3 guitar headstock (`E Standard`, `Eb Standard`, `Drop D`, `D Standard`, `Drop C`, `Open G`, plus vintage `A=432 Hz` / `A=434 Hz` recordings) and ear-reference note playback.
+- **Search Millions of Songs or Sample Any Track Live:** Browse curated studio profiles and live top charts, search the global catalog (iTunes Search API + MusicBrainz CC0), or play any song out loud / upload an audio clip for 5 seconds to build a custom tone target.
+- **Analyze Your Real Guitar & Amp Sound:** Measures your live mic or USB audio interface over 5 seconds (or continuously with **Live Tone Align**) to plot a `65 Hz – 8 kHz` spectral curve, 6 EQ frequency bands, gain/distortion saturation, dynamic crest factor, and odd-vs-even harmonic character.
+- **Get Exact Amp Knob & Pedal Settings for Your Gear:** Select the guitar pickups, amp, and pedals you already own in **My Rig**, and ToneTune calculates `1–10` amp dial targets, pickup/tone-knob tweaks, and pedal settings using your existing gear first — only flagging a pedal if a signature effect is truly missing.
+- **Hear Instant Lock-In Feedback:** Visual amber-to-green header indicator and subtle Web Audio chime let you know hands-free when your guitar locks onto pitch or tone.
+- **See Honest Acoustic Limits (Physics Reality Check):** Explains real physical trade-offs like `8"` practice speakers vs. `4×12` cabinets, single-coil vs. humbucker hum, quiet bedroom Fletcher-Munson volume perception, and off-axis mic placement so you never waste time chasing impossible tweaks.
+- **Use Anywhere for Free:** Runs directly in desktop and mobile browsers over HTTPS and can be added to your iPhone or Android Home Screen as a standalone PWA.
 
 ---
 
@@ -23,7 +25,7 @@ npm install
 npm run dev
 ```
 
-Run checks:
+Verify lint, build, and DSP/UI tests:
 
 ```bash
 npm run lint
